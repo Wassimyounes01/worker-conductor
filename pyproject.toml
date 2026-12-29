@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "worker-conductor"
+version = "1.0.0"
+description = "Schedule local workers under token and slot budgets with explicit review."
+requires-python = ">=3.10"
+readme = "README.md"
+dependencies = []
+
+[project.scripts]
+worker-conductor = "worker_conductor.__main__:main"
+
+[tool.setuptools]
+packages = ["worker_conductor"]

@@ -1,0 +1,17 @@
+{
+  "budget": {"kv_pool": 16000, "fg_reserve": 4000, "slots": 3},
+  "tasks": [
+    {
+      "id": "labels",
+      "prompt": "Sort the words oak, maple, birch alphabetically.",
+      "criteria": "Use lowercase letters, separated by comma and space, with no extra text.",
+      "estimated_tokens": 1500
+    },
+    {
+      "id": "count",
+      "prompt": "Six trays each hold eight cups. Five cups are removed. How many remain?",
+      "criteria": "Return only the decimal integer.",
+      "estimated_tokens": 1500
+    }
+  ]
+}

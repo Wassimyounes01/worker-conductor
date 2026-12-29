@@ -1,0 +1,9 @@
+{
+  "budget": {"kv_pool": 12000, "fg_reserve": 2800, "slots": 3},
+  "protected": ["archive"],
+  "tasks": [
+    {"id": "north", "priority": 3, "estimated_tokens": 4000, "owned_files": ["reports/north.txt"], "start": 1, "stop": 80},
+    {"id": "south", "priority": 2, "estimated_tokens": 4000, "owned_files": ["reports/south.txt"], "start": 81, "stop": 160},
+    {"id": "west", "priority": 1, "estimated_tokens": 3000, "owned_files": ["reports/west.txt"], "start": 161, "stop": 250}
+  ]
+}
