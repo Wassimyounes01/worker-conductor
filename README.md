@@ -33,6 +33,20 @@ Give each task a unique `id` starting with a letter or digit. The scheduler sort
 
 List relative file claims in `owned_files` and reserve shared paths under `protected`. The planner checks collisions, including case, separators and directory prefixes. These are coordination rules. Providers are trusted local programs that run with your account's permissions. Only use scripts you control.
 
+## Route dependent work
+
+[The totals plan](examples/totals.json) adds two ranges independently and passes their outputs to a third worker. Its high priority cannot override the dependency. The reviewer checks the result directly against the full range.
+
+```sh
+python -m worker_conductor route examples/totals.json
+python -m worker_conductor route examples/totals.json --spec-only > chosen.json
+python -m worker_conductor run chosen.json .runs/totals.sqlite --worker examples/worker.py --reviewer examples/reviewer.py
+```
+
+The example chooses two workers and returns **5050**. For each allowed width, the router sums the longest declared `estimated_ms` in each wave. It breaks ties in favor of fewer workers. These are estimates. Measure actual provider latency and include any shared-resource contention in your estimates. The router never launches a model.
+
+Use `depends_on` to list the exact earlier jobs whose outputs a task needs. The scheduler checks for cycles and missing IDs before starting. Only named predecessors appear in the provider's optional `inputs` object, keyed by job ID. They are unverified strings until the final review. Treat them as data and account for them in the receiving job's token estimate. A failed worker stops subsequent waves. Plans with dependencies fill available capacity from ready jobs in priority order. Existing independent plans keep their original ordering.
+
 ## Connect a worker and a reviewer
 
 The CLI takes two local Python script paths. It runs each script with the current Python interpreter in isolated mode. Every invocation receives one UTF-8 JSON object on standard input and writes one JSON object to standard output. The default timeout is 60 seconds per invocation. Adjust it using `--timeout`.

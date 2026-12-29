@@ -76,6 +76,58 @@ def pack_waves(tasks, budget):
     return waves
 
 
+def _ready_waves(tasks, budget):
+    """Schedule prerequisites first. A result becomes available after a wave ends."""
+    for key, task in tasks.items():
+        needs = task.get("depends_on", [])
+        if (not isinstance(needs, list) or any(not isinstance(n, str) for n in needs)
+                or len(set(needs)) != len(needs) or key in needs or set(needs) - tasks.keys()):
+            raise ValueError(f"Invalid dependencies for {key}")
+        if task["estimated_tokens"] > budget["bg_budget"]:
+            raise ValueError(f"Task {key} exceeds background budget")
+    queued = sorted(tasks, key=lambda key: (-tasks[key]["priority"], key))
+    done, waves = set(), []
+    while queued:
+        ids, tokens = [], 0
+        for key in queued:
+            task = tasks[key]
+            need = task["estimated_tokens"]
+            if tokens + need <= budget["bg_budget"] and done.issuperset(task.get("depends_on", [])):
+                tokens += need
+                ids.append(key)
+                if len(ids) == budget["wave_slot_cap"]:
+                    break
+        if not ids:
+            raise ValueError("Dependency cycle")
+        waves.append({"task_ids": ids, "committed_tokens": tokens})
+        done.update(ids)
+        queued = [key for key in queued if key not in done]
+    return waves
+
+
+def route(spec):
+    """Compare wave barriers at every permitted width without running a provider."""
+    checked = plan(spec)
+    durations = {k: _integer(t.get("estimated_ms"), "estimated_ms", 1)
+                 for k, t in checked["tasks"].items()}
+    maximum = min(len(durations), checked["budget"]["wave_slot_cap"])
+    candidates = []
+    for width in range(1, maximum + 1):
+        budget = dict(checked["budget"], wave_slot_cap=width)
+        waves = _schedule(checked["tasks"], budget)
+        elapsed = sum(max(durations[k] for k in w["task_ids"]) for w in waves)
+        candidates.append({"max_parallel": width, "estimated_ms": elapsed, "waves": len(waves)})
+    winner = min(candidates, key=lambda row: (row["estimated_ms"], row["max_parallel"]))
+    preferred = dict(spec, budget=dict(spec.get("budget", {}), max_parallel=winner["max_parallel"]))
+    return {"candidates": candidates, "selected": winner, "spec": preferred}
+
+
+def _schedule(tasks, budget):
+    if any("depends_on" in task for task in tasks.values()):
+        return _ready_waves(tasks, budget)
+    return pack_waves(tasks.values(), budget)
+
+
 def plan(spec):
     if not isinstance(spec, dict) or set(spec) - {"tasks", "budget", "protected"}:
         raise ValueError("Expected a plan containing tasks, optional budget and protected")
@@ -101,4 +153,4 @@ def plan(spec):
         task["owned_files"] = raw.get("owned_files", [])
         normalized[key] = task
     validate_disjoint_ownership(normalized.values(), spec.get("protected", []))
-    return {"budget": budget, "waves": pack_waves(normalized.values(), budget), "tasks": normalized}
+    return {"budget": budget, "waves": _schedule(normalized, budget), "tasks": normalized}

@@ -1,0 +1,8 @@
+{
+  "budget": {"slots": 5},
+  "tasks": [
+    {"id": "sum", "depends_on": ["a", "b"], "priority": 8, "estimated_ms": 20, "combine": "sum", "start": 1, "stop": 100},
+    {"id": "a", "estimated_ms": 85, "start": 1, "stop": 40},
+    {"id": "b", "estimated_ms": 95, "start": 41, "stop": 100}
+  ]
+}

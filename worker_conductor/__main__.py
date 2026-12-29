@@ -6,7 +6,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from . import execute, plan, status, steer
+from . import execute, plan, route, status, steer
 
 
 def main():
@@ -14,6 +14,9 @@ def main():
     commands = parser.add_subparsers(dest="action", required=True)
     preview = commands.add_parser("plan", help="validate claims and show waves")
     preview.add_argument("spec", type=Path)
+    compare = commands.add_parser("route", help="compare allowed worker limits using estimated_ms")
+    compare.add_argument("spec", type=Path)
+    compare.add_argument("--spec-only", action="store_true", help="print a runnable plan")
     run = commands.add_parser("run", help="launch workers and verify their outputs")
     run.add_argument("spec", type=Path)
     run.add_argument("database", type=Path)
@@ -31,6 +34,10 @@ def main():
     try:
         if args.action == "plan":
             result = plan(json.loads(args.spec.read_text(encoding="utf-8")))
+        elif args.action == "route":
+            result = route(json.loads(args.spec.read_text(encoding="utf-8")))
+            if args.spec_only:
+                result = result["spec"]
         elif args.action == "run":
             result = execute(json.loads(args.spec.read_text(encoding="utf-8")), args.database,
                              args.worker, args.reviewer, args.timeout)

@@ -86,13 +86,16 @@ def _call(script, payload, timeout):
         return {"error": "invalid provider response"}
 
 
-def _dispatch(db, task, worker, timeout):
+def _dispatch(db, task, worker, timeout, inputs):
     with closing(_connect(db)) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
         note, = conn.execute("SELECT directive FROM jobs WHERE id=? AND state='queued'",
                              (task["id"],)).fetchone()
         conn.execute("UPDATE jobs SET state='running' WHERE id=?", (task["id"],))
-    response = _call(worker, {"task": task, "directive": note}, timeout)
+    payload = {"task": task, "directive": note}
+    if inputs:
+        payload["inputs"] = inputs
+    response = _call(worker, payload, timeout)
     output = response.get("output")
     success = ("error" not in response and isinstance(output, str) and bool(output.strip()))
     if not success:
@@ -123,15 +126,21 @@ def execute(spec, db, worker, reviewer, timeout=60):
         raise ValueError("Timeout must be finite and positive")
     _initialize(db, schedule)
     completed = []
+    outputs = {}
     try:
         for wave in schedule["waves"]:
             tasks = [schedule["tasks"][key] for key in wave["task_ids"]]
             with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
-                futures = [pool.submit(_dispatch, db, task, worker, timeout) for task in tasks]
+                futures = [
+                    pool.submit(_dispatch, db, task, worker, timeout,
+                                {k: outputs[k] for k in task.get("depends_on", [])})
+                    for task in tasks
+                ]
                 replies = [future.result() for future in futures]
             if any("error" in reply for reply in replies):
                 _finish(db, "failed")
                 return status(db)
+            outputs.update({task["id"]: reply["output"] for task, reply in zip(tasks, replies)})
             completed.extend(tasks)
         with closing(_connect(db)) as conn, conn:
             conn.execute("UPDATE run SET state='reviewing'")
