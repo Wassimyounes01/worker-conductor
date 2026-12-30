@@ -4,6 +4,18 @@
 
 [Quick start](#quick-start) · [Budgets](#budgets) · [Dependencies](#dependencies) · [Provider API](#provider-api) · [Local models](#local-models) · [Run status](#run-status)
 
+## Which jobs can safely start together?
+
+Two workers prepare sales figures for separate regions. A third job needs both figures before it can prepare the summary. Give the first two jobs different output files and make the third depend on them. They can start together while the summary waits.
+
+- **Prevent overwrites** — Declare which files each job owns. Fix conflicts during planning before two workers try to edit the same output.
+- **Limit background work** — Budget how many jobs and tokens may be active together. Keep room for interactive requests while a longer queue runs.
+
+> [!TIP]
+> Run `python -m worker_conductor plan examples/plan.json` and inspect [the sample plan](examples/plan.json) before starting any workers.
+
+You provide worker and reviewer programs. Keep the run database private because it can contain inputs, results and review feedback.
+
 ## Quick start
 
 Use **Python 3.10+ with SQLite** from the repository root. The example runs offline with the standard library. Pick a **fresh database name** for each run.
