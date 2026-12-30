@@ -16,6 +16,29 @@ Two workers prepare sales figures for separate regions. A third job needs both f
 
 You provide worker and reviewer programs. Keep the run database private because it can contain inputs, results and review feedback.
 
+## Leave room for live chat while processing two reports
+
+Starting two background chats together may look efficient until both requests compete for the same model memory. A simple job count leaves the size of each request out of the decision.
+
+**Worked example** — Give the planner a 10,000-token pool, reserve 2,000 for interactive use and allow three slots. After 10% overhead, 7,000 tokens remain for workers. Two independent 4,000-token jobs need separate waves. Shrink one estimate to 3,000 only if the work genuinely fits and plan again. Both now fit together.
+
+**What you gain** — Compare wave membership before launching anything. You can see whether the limit is available space or the number of workers.
+
+**When to keep it simple** — For one short job, a queue is usually enough. Actual usage limits still depend on your provider.
+
+## Can the editor approve a change if the reviewer is unavailable?
+
+This exercise brings the two-assistant handoff from `cursor-uncensored` into a working scheduler. Use a fictional date formatter. The editor owns the formatter and its tests. The reviewer has a separate role and the two expected results below.
+
+| Input | Expected display | Failure to check |
+| --- | --- | --- |
+| `2028-02-29` | 29 Feb 2028 | Skipping leap day |
+| `2028-03-01` | 1 Mar 2028 | Shifting the date across a month boundary |
+
+First let the editor return a file and withhold the reviewer’s decision. Keep acceptance pending. A patch alone gives you no evidence that either date passed. Now have the reviewer run the two examples against that exact revision and record the outcome. This is a suggested acceptance exercise. Supply those programs yourself. The scheduler does not include a date formatter or activate an external assistant.
+
+[Compare related tools](../../../genesis-suite/blob/codex/initial-release/TOOLS.md) · [Test against your current workflow](../../../genesis-suite/blob/codex/initial-release/WORKFLOWS.md)
+
 ## Quick start
 
 Use **Python 3.10+ with SQLite** from the repository root. The example runs offline with the standard library. Pick a **fresh database name** for each run.
